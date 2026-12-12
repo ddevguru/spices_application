@@ -37,7 +37,7 @@ export default function Dashboard() {
 
       // 1. Fetch live metrics from backend REST API
       try {
-        const res = await fetch('https://dryfruits-api.onrender.com/api/dashboard/metrics', {
+        const res = await fetch('https://dryfruits-api-vyn3.onrender.com/api/dashboard/metrics', {
           headers: { 'Accept': 'application/json' },
         });
         if (res.ok) {
@@ -48,7 +48,7 @@ export default function Dashboard() {
       // 2. Fetch live customers array directly (guarantees accurate user count)
       let liveCustomers = null;
       try {
-        const custRes = await fetch('https://dryfruits-api.onrender.com/api/customers', {
+        const custRes = await fetch('https://dryfruits-api-vyn3.onrender.com/api/customers', {
           headers: { 'Accept': 'application/json' },
         });
         if (custRes.ok) {
@@ -62,7 +62,7 @@ export default function Dashboard() {
       // 3. Fetch live orders directly (guarantees accurate order count & revenue)
       let liveOrders = null;
       try {
-        const ordRes = await fetch('https://dryfruits-api.onrender.com/api/orders', {
+        const ordRes = await fetch('https://dryfruits-api-vyn3.onrender.com/api/orders', {
           headers: { 'Accept': 'application/json' },
         });
         if (ordRes.ok) {

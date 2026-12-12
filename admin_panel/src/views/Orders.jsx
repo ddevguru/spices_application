@@ -36,7 +36,7 @@ export default function Orders() {
 
       // 1. Direct resilient fetch from live Render backend
       try {
-        const res = await fetch('https://dryfruits-api.onrender.com/api/orders', {
+        const res = await fetch('https://dryfruits-api-vyn3.onrender.com/api/orders', {
           headers: { 'Accept': 'application/json' },
         });
         if (res.ok) {
@@ -76,7 +76,7 @@ export default function Orders() {
   const handleStatusChange = async (orderId, newStatus) => {
     try {
       try {
-        await fetch(`https://dryfruits-api.onrender.com/api/orders/${orderId}/status`, {
+        await fetch(`https://dryfruits-api-vyn3.onrender.com/api/orders/${orderId}/status`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify({ status: newStatus }),

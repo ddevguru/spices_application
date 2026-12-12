@@ -70,7 +70,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
   Future<void> _fetchTrackingInfo() async {
     try {
       final res = await http.get(
-        Uri.parse('https://dryfruits-api.onrender.com/api/orders/${widget.orderId}/tracking'),
+        Uri.parse('https://dryfruits-api-vyn3.onrender.com/api/orders/${widget.orderId}/tracking'),
         headers: {'Accept': 'application/json'},
       ).timeout(const Duration(seconds: 4));
 

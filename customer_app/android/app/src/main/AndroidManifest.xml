@@ -39,13 +39,13 @@
                 <data android:scheme="naturale" />
             </intent-filter>
 
-            <!-- Deep linking for https://dryfruits-api.onrender.com -->
+            <!-- Deep linking for https://dryfruits-api-vyn3.onrender.com -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="dryfruits-api.onrender.com" android:pathPrefix="/open" />
-                <data android:scheme="https" android:host="dryfruits-api.onrender.com" android:pathPrefix="/product" />
+                <data android:scheme="https" android:host="dryfruits-api-vyn3.onrender.com" android:pathPrefix="/open" />
+                <data android:scheme="https" android:host="dryfruits-api-vyn3.onrender.com" android:pathPrefix="/product" />
                 <data android:scheme="https" android:host="naturale.app" />
             </intent-filter>
         </activity>

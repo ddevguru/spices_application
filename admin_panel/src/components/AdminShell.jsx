@@ -3,6 +3,7 @@
 import React from 'react';
 import ProtectedRoute from './ProtectedRoute';
 import AdminLayout from '../layouts/AdminLayout';
+import OrderNotificationCenter from './OrderNotificationCenter';
 
 export default function AdminShell({ children }) {
   return (
@@ -10,7 +11,7 @@ export default function AdminShell({ children }) {
       <AdminLayout>
         {children}
       </AdminLayout>
+      <OrderNotificationCenter />
     </ProtectedRoute>
   );
 }
-

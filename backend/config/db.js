@@ -141,6 +141,24 @@ async function runAutoMigrations(p) {
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS driver_assigned_at TIMESTAMP WITH TIME ZONE;
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_otp VARCHAR(10);
         ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMP WITH TIME ZONE;
+
+        CREATE TABLE IF NOT EXISTS push_vapid_keys (
+            id INTEGER PRIMARY KEY,
+            public_key TEXT NOT NULL,
+            private_key TEXT NOT NULL,
+            created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS admin_push_subscriptions (
+            id SERIAL PRIMARY KEY,
+            endpoint TEXT UNIQUE NOT NULL,
+            p256dh TEXT NOT NULL,
+            auth TEXT NOT NULL,
+            admin_email VARCHAR(255),
+            user_agent TEXT,
+            created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
       `);
 
       // Ensure default drivers exist in PostgreSQL so driver login & admin fleet work out of the box

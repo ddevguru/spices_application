@@ -70,7 +70,7 @@ services:
         destination: /index.html
     envVars:
       - key: NEXT_PUBLIC_API_URL
-        value: https://dryfruits-api.onrender.com
+        value: https://dryfruits-api-vyn3.onrender.com
       - key: NEXT_PUBLIC_VOICE_ENGINE_URL
         fromService:
           name: dryfruits-voice-engine

@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../models/category_model.dart';
+import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../widgets/app_image.dart';
+import '../products/product_variety_screen.dart';
 
-class SubcategoriesScreen extends ConsumerWidget {
+class SubcategoriesScreen extends ConsumerStatefulWidget {
   final String categoryId;
   final Category? category;
 
@@ -18,8 +21,16 @@ class SubcategoriesScreen extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SubcategoriesScreen> createState() => _SubcategoriesScreenState();
+}
+
+class _SubcategoriesScreenState extends ConsumerState<SubcategoriesScreen> {
+  String? _expandedSubcategory;
+
+  @override
+  Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(categoriesFutureProvider);
+    final cartState = ref.watch(cartProvider);
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBackground,
@@ -28,7 +39,7 @@ class SubcategoriesScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              category?.name ?? _getCategoryName(categoryId),
+              widget.category?.name ?? _getCategoryName(widget.categoryId),
               style: GoogleFonts.poppins(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -36,79 +47,208 @@ class SubcategoriesScreen extends ConsumerWidget {
               ),
             ),
             Text(
-              'Select a subcategory to view varieties',
+              'Tap a subcategory to expand & book varieties',
               style: GoogleFonts.inter(fontSize: 11, color: AppColors.secondaryText),
             ),
           ],
         ),
-      ),
-      body: categoriesAsync.when(
-        data: (categories) {
-          final cat = category ??
-              categories.firstWhere(
-                (c) => c.id == categoryId,
-                orElse: () => _getDefaultCategory(categoryId),
-              );
-
-          final subcategories = cat.subcategories.isNotEmpty
-              ? cat.subcategories
-              : _getDefaultSubcategories(cat.id);
-
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 14),
-
-                // 1. Category Hero Banner Card (Full Width Image + Crisp Overlay Text)
-                _buildHeroBanner(cat, subcategories.length),
-
-                const SizedBox(height: 20),
-
-                // 2. Section Title
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Subcategories (${subcategories.length})',
+        actions: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.shopping_bag_outlined, color: AppColors.darkText),
+                onPressed: () => context.push('/cart'),
+              ),
+              if (cartState.totalItemCount > 0)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryOrange,
+                      shape: BoxShape.circle,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    child: Text(
+                      '${cartState.totalItemCount}',
+                      textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
-                        fontSize: 16,
+                        fontSize: 9,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.darkText,
+                        color: Colors.white,
                       ),
                     ),
-                    Text(
-                      'Tap to view varieties',
-                      style: GoogleFonts.inter(
-                        fontSize: 11.5,
-                        color: AppColors.secondaryText,
-                      ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: Stack(
+        children: [
+          categoriesAsync.when(
+            data: (categories) {
+              final cat = widget.category ??
+                  categories.firstWhere(
+                    (c) => c.id == widget.categoryId,
+                    orElse: () => _getDefaultCategory(widget.categoryId),
+                  );
+
+              final subcategories = cat.subcategories.isNotEmpty
+                  ? cat.subcategories
+                  : _getDefaultSubcategories(cat.id);
+
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 14),
+
+                    // 1. Category Hero Banner Card
+                    _buildHeroBanner(cat, subcategories.length),
+
+                    const SizedBox(height: 20),
+
+                    // 2. Section Title
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Subcategories (${subcategories.length})',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.darkText,
+                          ),
+                        ),
+                        Text(
+                          'Tap to expand here',
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            color: AppColors.secondaryText,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 12),
+
+                    // 3. Expandable Subcategories List
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: subcategories.length,
+                      separatorBuilder: (context, index) => const SizedBox(height: 14),
+                      itemBuilder: (context, index) {
+                        final sub = subcategories[index];
+                        final isExpanded = _expandedSubcategory == sub;
+                        return _buildExpandableSubcategory(context, cat, sub, isExpanded);
+                      },
+                    ),
+
+                    SizedBox(height: cartState.totalItemCount > 0 ? 120 : 80),
                   ],
                 ),
-                const SizedBox(height: 12),
+              );
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(child: Text('Error: $err')),
+          ),
 
-                // 3. Subcategories Single-Line Horizontal Cards (Matching Category Card Layout with Real Images)
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: subcategories.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: 14),
-                  itemBuilder: (context, index) {
-                    final sub = subcategories[index];
-                    return _buildSubcategoryCard(context, cat, sub, index);
-                  },
+          if (cartState.totalItemCount > 0)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 20,
+              child: _buildFloatingCartBar(context, cartState),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFloatingCartBar(BuildContext context, CartState cartState) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.darkText,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.2),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(
+                  color: AppColors.primaryOrange,
+                  shape: BoxShape.circle,
                 ),
-
-                const SizedBox(height: 100),
+                child: const Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 15),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${cartState.totalItemCount} Items Added',
+                    style: GoogleFonts.inter(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.8),
+                    ),
+                  ),
+                  Text(
+                    CurrencyFormatter.format(cartState.subtotal),
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          ElevatedButton(
+            onPressed: () => context.push('/cart'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryOrange,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Book / View Cart',
+                  style: GoogleFonts.poppins(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.arrow_forward_rounded, size: 14, color: Colors.white),
               ],
             ),
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error: $err')),
+          ),
+        ],
       ),
     );
   }
@@ -211,156 +351,169 @@ class SubcategoriesScreen extends ConsumerWidget {
     );
   }
 
-  // Single-line horizontal card with matching image & ShaderMask fade, identical to Category Card design
-  Widget _buildSubcategoryCard(BuildContext context, Category cat, String subcategory, int index) {
+  Widget _buildExpandableSubcategory(BuildContext context, Category cat, String subcategory, bool isExpanded) {
     final imagePath = _getSubcategoryImage(subcategory, cat.id);
     final description = _getSubcategoryDescription(subcategory);
 
-    return InkWell(
-      onTap: () {
-        context.push(
-          '/subcategories/${Uri.encodeComponent(subcategory)}/products',
-          extra: {
-            'categoryId': cat.id,
-            'categoryName': cat.name,
-            'subcategory': subcategory,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: () {
+            setState(() {
+              _expandedSubcategory = isExpanded ? null : subcategory;
+            });
           },
-        );
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        height: 125,
-        decoration: BoxDecoration(
-          color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.lightBorder, width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.035),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Stack(
-            children: [
-              // 1. Right Side Matching Image with ShaderMask gradient fade
-              Positioned(
-                right: -10,
-                top: 0,
-                bottom: 0,
-                width: 145,
-                child: ShaderMask(
-                  shaderCallback: (rect) {
-                    return const LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [Colors.transparent, Colors.black],
-                      stops: [0.0, 0.40],
-                    ).createShader(rect);
-                  },
-                  blendMode: BlendMode.dstIn,
-                  child: AppImage(
-                    imagePath: imagePath,
-                    fit: BoxFit.cover,
-                    width: 145,
-                    height: 125,
-                  ),
-                ),
+          child: Container(
+            height: 125,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isExpanded ? AppColors.primaryOrange : AppColors.lightBorder,
+                width: isExpanded ? 1.8 : 1.2,
               ),
-
-              // 2. Left Side Info (Single line horizontal layout matching Categories Screen)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 130, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Badge: Category Chip
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFDEEE3),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        cat.name.toUpperCase(),
-                        style: GoogleFonts.poppins(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryOrange,
-                          letterSpacing: 0.4,
-                        ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.035),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Stack(
+                children: [
+                  // 1. Right Side Matching Image with ShaderMask gradient fade
+                  Positioned(
+                    right: -10,
+                    top: 0,
+                    bottom: 0,
+                    width: 145,
+                    child: ShaderMask(
+                      shaderCallback: (rect) {
+                        return const LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [Colors.transparent, Colors.black],
+                          stops: [0.0, 0.40],
+                        ).createShader(rect);
+                      },
+                      blendMode: BlendMode.dstIn,
+                      child: AppImage(
+                        imagePath: imagePath,
+                        fit: BoxFit.cover,
+                        width: 145,
+                        height: 125,
                       ),
                     ),
+                  ),
 
-                    // Subcategory Name & Short Description
-                    Column(
+                  // 2. Left Side Info
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 130, 12),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          subcategory,
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.darkText,
-                            height: 1.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          description,
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: AppColors.secondaryText,
-                            height: 1.25,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-
-                    // Action Link
-                    Row(
-                      children: [
-                        Text(
-                          'View Varieties',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primaryOrange,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
                         Container(
-                          width: 18,
-                          height: 18,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFDEEE3),
-                            shape: BoxShape.circle,
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFDEEE3),
+                            borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 11,
+                          child: Text(
+                            cat.name.toUpperCase(),
+                            style: GoogleFonts.poppins(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.primaryOrange,
+                              letterSpacing: 0.4,
                             ),
                           ),
                         ),
+
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              subcategory,
+                              style: GoogleFonts.poppins(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.darkText,
+                                height: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              description,
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                color: AppColors.secondaryText,
+                                height: 1.25,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+
+                        Row(
+                          children: [
+                            Text(
+                              isExpanded ? 'Hide Varieties' : 'View Varieties',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryOrange,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Container(
+                              width: 18,
+                              height: 18,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFDEEE3),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Center(
+                                child: Icon(
+                                  isExpanded
+                                      ? Icons.keyboard_arrow_up_rounded
+                                      : Icons.keyboard_arrow_down_rounded,
+                                  size: 14,
+                                  color: AppColors.primaryOrange,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
+
+        // Inline Expanded Varieties Section (same page!)
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeInOut,
+          child: isExpanded
+              ? _InlineSubcategoryVarieties(
+                  categoryId: cat.id,
+                  subcategory: subcategory,
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
     );
   }
 
@@ -529,5 +682,94 @@ class SubcategoriesScreen extends ConsumerWidget {
     } else {
       return ['Oats', 'Rolled Oats', 'Quinoa', 'Millets', 'Ragi', 'Jowar', 'Bajra', 'Barley', 'Brown Rice', 'Dalia', 'Corn Flakes', 'Muesli', 'Wheat', 'Multigrain Mix'];
     }
+  }
+}
+
+class _InlineSubcategoryVarieties extends ConsumerWidget {
+  final String categoryId;
+  final String subcategory;
+
+  const _InlineSubcategoryVarieties({
+    required this.categoryId,
+    required this.subcategory,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final varietiesAsync = ref.watch(
+      subcategoryProductsFamily((categoryId: categoryId, subcategory: subcategory)),
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF7),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFF7D5BF), width: 1.1),
+      ),
+      child: varietiesAsync.when(
+        data: (products) {
+          if (products.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Text(
+                  'No varieties found for $subcategory',
+                  style: GoogleFonts.inter(fontSize: 12.5, color: AppColors.secondaryText),
+                ),
+              ),
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.tune_rounded, color: AppColors.primaryOrange, size: 15),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${products.length} $subcategory Varieties • Select & Book',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.darkText,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: products.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  return ProductVarietyCard(product: products[index]);
+                },
+              ),
+            ],
+          );
+        },
+        loading: () => const Padding(
+          padding: EdgeInsets.symmetric(vertical: 20),
+          child: Center(
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.primaryOrange),
+            ),
+          ),
+        ),
+        error: (err, _) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(
+            'Error loading varieties: $err',
+            style: GoogleFonts.inter(fontSize: 12, color: Colors.red),
+          ),
+        ),
+      ),
+    );
   }
 }

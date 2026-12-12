@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const pushService = require('../services/pushService');
 
 function extractProductShortName(items) {
   if (!items || items.length === 0) return 'order';
@@ -244,6 +245,7 @@ exports.createOrder = async (req, res, next) => {
           paymentStatus: 'Paid',
         };
 
+        pushService.sendNewOrderNotification(newOrder).catch(() => {});
         return res.status(201).json(newOrder);
       } catch (err) {
         await client.query('ROLLBACK');
@@ -315,6 +317,7 @@ exports.createOrder = async (req, res, next) => {
 
       fb.orders.unshift(newOrder);
       db.saveFallbackDb(fb);
+      pushService.sendNewOrderNotification(newOrder).catch(() => {});
       return res.status(201).json(newOrder);
     }
   } catch (err) {

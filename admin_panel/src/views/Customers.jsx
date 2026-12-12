@@ -15,7 +15,7 @@ export default function Customers() {
       setLoading(true);
       let data = [];
       try {
-        const res = await fetch('https://dryfruits-api.onrender.com/api/customers', {
+        const res = await fetch('https://dryfruits-api-vyn3.onrender.com/api/customers', {
           headers: { 'Accept': 'application/json' },
         });
         if (res.ok) {

@@ -23,6 +23,7 @@ const uploadRoutes = require('./routes/uploadRoutes');
 const voiceBotRoutes = require('./routes/voiceBotRoutes');
 const voiceOrderRoutes = require('./routes/voiceOrderRoutes');
 const driverRoutes = require('./routes/driverRoutes');
+const pushRoutes = require('./routes/pushRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -134,7 +135,7 @@ app.get(['/open', '/product', '/api/product/open'], async (req, res) => {
   const brand = product ? (product.brand || 'Naturale Royal') : 'Naturale';
   let image = (product && product.image) ? product.image : '/assets/images/onboarding_dryfruits.jpg';
   if (image && !image.startsWith('http')) {
-    image = `https://dryfruits-api.onrender.com${image.startsWith('/') ? '' : '/'}${image}`;
+    image = `https://dryfruits-api-vyn3.onrender.com${image.startsWith('/') ? '' : '/'}${image}`;
   }
   const defaultVar = product && product.variants && product.variants[0] ? product.variants[0] : null;
   const price = defaultVar ? defaultVar.price : '123';
@@ -239,6 +240,7 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/voice-bot', voiceBotRoutes);
 app.use('/api/voice-orders', voiceOrderRoutes);
 app.use('/api/drivers', driverRoutes);
+app.use('/api/push', pushRoutes);
 
 // 404 Handler for undefined API routes
 app.use('/api/*', (req, res) => {

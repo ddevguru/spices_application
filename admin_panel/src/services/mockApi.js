@@ -7,11 +7,11 @@ function resolveApiBase() {
     '';
 
   const trimmed = String(raw).trim().replace(/\/+$/, '');
-  if (!trimmed) return 'https://dryfruits-api.onrender.com/api';
+  if (!trimmed) return 'https://dryfruits-api-vyn3.onrender.com/api';
 
   // If Render Blueprint injected internal service name without domain (e.g. "dryfruits-api"), use public URL
   if (!trimmed.includes('.') && !trimmed.includes('localhost') && !trimmed.includes('127.0.0.1')) {
-    return 'https://dryfruits-api.onrender.com/api';
+    return 'https://dryfruits-api-vyn3.onrender.com/api';
   }
 
   return trimmed.startsWith('http') ? `${trimmed}/api` : `https://${trimmed}/api`;
@@ -4554,7 +4554,7 @@ export const mockApi = {
     } catch (_) {}
 
     try {
-      const fRes = await fetch('https://dryfruits-api.onrender.com/api/orders', {
+      const fRes = await fetch('https://dryfruits-api-vyn3.onrender.com/api/orders', {
         headers: { 'Accept': 'application/json' },
       });
       if (fRes.ok) {

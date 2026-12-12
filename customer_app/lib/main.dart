@@ -78,7 +78,7 @@ class _NaturaleCustomerAppState extends ConsumerState<NaturaleCustomerApp> {
         if (!['open', 'product', 'products'].contains(lastSeg.toLowerCase())) {
           sku = lastSeg;
         }
-      } else if (uri.host.isNotEmpty && !['product', 'open', 'app', 'dryfruits-api.onrender.com'].contains(uri.host.toLowerCase())) {
+      } else if (uri.host.isNotEmpty && !['product', 'open', 'app', 'dryfruits-api-vyn3.onrender.com'].contains(uri.host.toLowerCase())) {
         sku = uri.host.trim();
       }
     }

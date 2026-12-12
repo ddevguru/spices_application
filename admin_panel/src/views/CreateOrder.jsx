@@ -2149,7 +2149,7 @@ export default function CreateOrder() {
                       <li>
                         HTTP POST request karein is Live URL par:
                         <div style={{ background: '#F1F5F9', padding: '6px 8px', borderRadius: '6px', fontFamily: 'monospace', fontSize: '11px', marginTop: '4px', wordBreak: 'break-all', color: '#0F172A' }}>
-                          https://dryfruits-api.onrender.com/api/voice-bot/incoming-call
+                          https://dryfruits-api-vyn3.onrender.com/api/voice-bot/incoming-call
                         </div>
                       </li>
                       <li>Payload Body: <code>{`{"caller": "{call_number}", "transcript": "{speech_result}"}`}</code></li>

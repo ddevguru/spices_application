@@ -81,8 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _isOnline = fresh.isOnline;
         widget.driver.isOnline = fresh.isOnline;
-        widget.driver.currentLat = fresh.currentLat;
-        widget.driver.currentLng = fresh.currentLng;
+        if (!_hasRealGps) {
+          widget.driver.currentLat = fresh.currentLat;
+          widget.driver.currentLng = fresh.currentLng;
+        }
       });
       if (_isOnline) {
         _startGpsHeartbeat();
@@ -95,7 +97,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _initRealGps() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
+      if (!serviceEnabled) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please turn ON Phone GPS / Location for live tracking.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
 
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -103,16 +115,45 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (permission != LocationPermission.whileInUse &&
           permission != LocationPermission.always) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Location permission denied. Allow location in App Settings.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
         return;
       }
 
-      // Fetch immediate exact GPS fix
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-      _applyGpsPosition(pos);
+      // 1. Try instant last known GPS fix first
+      final lastPos = await Geolocator.getLastKnownPosition();
+      if (lastPos != null) {
+        _applyGpsPosition(lastPos);
+      }
 
-      // Stream live GPS updates every 5 meters of movement
+      // 2. Fetch fresh exact GPS fix (with 10s timeout, falls back to balanced if needed)
+      try {
+        final pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 10),
+          ),
+        );
+        _applyGpsPosition(pos);
+      } catch (_) {
+        try {
+          final pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 8),
+            ),
+          );
+          _applyGpsPosition(pos);
+        } catch (_) {}
+      }
+
+      // 3. Stream live GPS updates every 5 meters of movement
       await _positionSub?.cancel();
       _positionSub = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
@@ -138,6 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
         widget.driver.speed = speedKmh;
       });
     } else {
+      _hasRealGps = true;
       widget.driver.currentLat = pos.latitude;
       widget.driver.currentLng = pos.longitude;
       widget.driver.heading = pos.heading >= 0 ? pos.heading : widget.driver.heading;
@@ -159,7 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _initRealGps();
     _gpsTimer?.cancel();
     _gpsTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
-      if (_isOnline) {
+      if (_isOnline && _hasRealGps) {
         await ApiService().sendLocationHeartbeat(
           driverId: widget.driver.id,
           lat: widget.driver.currentLat,

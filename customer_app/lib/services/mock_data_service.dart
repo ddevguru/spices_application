@@ -14,7 +14,7 @@ class MockDataService {
   factory MockDataService() => _instance;
   MockDataService._internal();
 
-  static const String _baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://dryfruits-api.onrender.com/api');
+  static const String _baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://dryfruits-api-vyn3.onrender.com/api');
   bool _serverAvailable = false;
 
   // Cached in-memory storage

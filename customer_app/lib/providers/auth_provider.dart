@@ -44,7 +44,7 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   static const String _apiBase = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://dryfruits-api.onrender.com/api',
+    defaultValue: 'https://dryfruits-api-vyn3.onrender.com/api',
   );
 
   AuthNotifier() : super(const AuthState()) {
